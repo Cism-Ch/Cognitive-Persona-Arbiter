@@ -1,12 +1,20 @@
-# Cognitive Persona Arbiter
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/banner-light.svg" />
+    <img alt="Cognitive Persona Arbiter" src=".github/assets/banner-dark.svg" width="100%" />
+  </picture>
 
-**Anti-drift cognitive regulation middleware for AI coding agents.**
+  <br /><br />
 
-[![Protocol](https://img.shields.io/badge/protocol-v2.1.0-blue.svg)](.agent/skills/cognitive-persona-arbiter/SKILL.md)
-[![Python](https://img.shields.io/badge/python-3.9%2B-3776AB.svg)](.agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py)
-[![Dependencies](https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen.svg)](.agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py)
-[![Tests](https://img.shields.io/badge/tests-44%20passing-success.svg)](tests/test_arbiter_audit.py)
-[![License: MIT](https://img.shields.io/badge/license-MIT-yellow.svg)](LICENSE)
+  <a href=".agent/skills/cognitive-persona-arbiter/SKILL.md"><img src="https://img.shields.io/badge/protocol-v2.1.0-blue.svg" alt="Protocol v2.1.0" /></a>
+  <a href=".agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py"><img src="https://img.shields.io/badge/python-3.9%2B-3776AB.svg" alt="Python 3.9+" /></a>
+  <a href=".agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py"><img src="https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen.svg" alt="Stdlib only" /></a>
+  <a href="tests/test_arbiter_audit.py"><img src="https://img.shields.io/badge/tests-44%20passing-success.svg" alt="44 tests passing" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow.svg" alt="License: MIT" /></a>
+</div>
+
+<br />
 
 Cognitive Persona Arbiter decouples deterministic engineering reasoning from agent personas. It suspends stylistic roleplay during technical work, blocks sycophancy on broken or unsafe premises, calibrates epistemic confidence, and records **lock-safe, append-only project telemetry** without ever polluting the LLM context window.
 
