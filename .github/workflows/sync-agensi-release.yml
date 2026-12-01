@@ -1,0 +1,74 @@
+name: Sync Agensi Release Branch
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".agent/skills/cognitive-persona-arbiter/**"
+      - ".github/workflows/sync-agensi-release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-agensi-release
+  cancel-in-progress: false
+
+jobs:
+  sync-agensi-release:
+    name: Build & sync agensi-release package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository (full history for subtree split)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run quality gate tests before publishing branch
+        run: python -W error -m unittest discover -s tests -v
+
+      - name: Split Agensi skill directory into agensi-release branch
+        id: split
+        run: |
+          set -euo pipefail
+          git branch -D agensi-release 2>/dev/null || true
+          SPLIT_SHA=$(git subtree split --prefix=.agent/skills/cognitive-persona-arbiter -b agensi-release)
+          echo "split_sha=${SPLIT_SHA}" >> "$GITHUB_OUTPUT"
+
+          # Sanity-check that SKILL.md is at the root of the release branch
+          git ls-tree -r --name-only agensi-release | grep -qx "SKILL.md"
+          echo "Files in agensi-release:"
+          git ls-tree -r --name-only agensi-release
+
+          VERSION=$(python3 -c 'import re, pathlib; m = re.search(r"^version:\s*([0-9.]+)\s*$", pathlib.Path(".agent/skills/cognitive-persona-arbiter/SKILL.md").read_text(encoding="utf-8"), re.M); print(m.group(1) if m else "0.0.0")')
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+          REMOTE_SHA=$(git ls-remote --heads origin agensi-release | awk '{print $1}' || true)
+          if [ "${SPLIT_SHA}" = "${REMOTE_SHA}" ]; then
+            echo "agensi-release is already up to date (${SPLIT_SHA})."
+          else
+            git push --force origin agensi-release:refs/heads/agensi-release
+            echo "Updated origin/agensi-release to ${SPLIT_SHA}."
+          fi
+
+      - name: Build ready-to-upload Agensi ZIP archive
+        run: |
+          set -euo pipefail
+          ARCHIVE="cognitive-persona-arbiter-v${{ steps.split.outputs.version }}.zip"
+          git archive --format=zip --prefix=cognitive-persona-arbiter/ agensi-release -o "${ARCHIVE}"
+          echo "Created ${ARCHIVE}"
+          unzip -l "${ARCHIVE}"
+
+      - name: Upload Agensi ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cognitive-persona-arbiter-v${{ steps.split.outputs.version }}
+          path: cognitive-persona-arbiter-v${{ steps.split.outputs.version }}.zip
+          retention-days: 30

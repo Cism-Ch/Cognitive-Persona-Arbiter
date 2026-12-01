@@ -27,7 +27,9 @@ Cognitive-Persona-Arbiter/
 │   └── README.md
 ├── tests/
 │   └── test_arbiter_audit.py             # 44 unit, 8-process concurrency & Agensi compliance tests
-├── .github/workflows/ci.yml              # Cross-platform CI (Linux, macOS, Windows × Python 3.9–3.12)
+├── .github/workflows/
+│   ├── ci.yml                            # Cross-platform CI (Linux, macOS, Windows × Python 3.9–3.12)
+│   └── sync-agensi-release.yml           # Auto-syncs agensi-release branch & builds Agensi ZIP artifact
 └── LICENSE                               # MIT
 ```
 
