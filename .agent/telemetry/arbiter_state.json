@@ -1,0 +1,10 @@
+{
+  "schema_version": "2.1.0",
+  "last_updated": null,
+  "mode": "conversational",
+  "persona_override": false,
+  "bottlenecks": [],
+  "sycophancy_blocked": false,
+  "confidence": 1.0,
+  "assumptions": []
+}

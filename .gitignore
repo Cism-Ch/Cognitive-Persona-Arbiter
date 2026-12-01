@@ -1,0 +1,31 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Telemetry lock & temporary atomic-write files
+.agent/telemetry/.arbiter_telemetry.lock
+.agent/telemetry/*.tmp
+
+# Local eval harness outputs
+evals/results_*.jsonl
+evals/prompts.json
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
