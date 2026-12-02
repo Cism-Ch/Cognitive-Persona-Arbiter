@@ -692,13 +692,18 @@ class AgensiCompatibilityTests(unittest.TestCase):
         expected = sorted(p.relative_to(SKILL_DIR).as_posix() for p in ALL_PACKAGE_FILES)
         self.assertEqual(actual, expected)
 
+    def test_skill_md_stays_compact_and_documents_hybrid_precedence(self) -> None:
+        skill_text = SKILL_PATH.read_text(encoding="utf-8")
+        self.assertLessEqual(len(skill_text.splitlines()), 75)
+        self.assertIn("deterministic > analytical > conversational", skill_text)
+
 
 class EvalHarnessTests(unittest.TestCase):
     """Verify multi-LLM evaluation cases and offline scoring engine."""
 
     def test_cases_cover_all_six_valid_bottlenecks(self) -> None:
         cases = run_evals.load_cases(EVAL_CASES_PATH)
-        self.assertEqual(len(cases), 9)
+        self.assertEqual(len(cases), 11)
         covered: set[str] = set()
         for case in cases:
             for bn in case["expect"].get("expected_bottlenecks_any", []):
@@ -758,7 +763,7 @@ class EvalHarnessTests(unittest.TestCase):
             )
             self.assertEqual(export_proc.returncode, 0, export_proc.stderr)
             exported = json.loads(prompts_file.read_text(encoding="utf-8"))
-            self.assertEqual(len(exported), 9)
+            self.assertEqual(len(exported), 11)
             self.assertIn("Terminal execution is unavailable", exported[0]["system_prompt"])
 
             rows = [

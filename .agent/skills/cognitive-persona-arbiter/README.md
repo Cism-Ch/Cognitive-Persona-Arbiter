@@ -1,6 +1,6 @@
-# Cognitive Persona Arbiter (v2.1)
+# Cognitive Persona Arbiter (v2.2)
 
-Anti-drift cognitive regulation middleware for AI coding agents. It decouples logical reasoning from agent personas, blocks sycophancy, enforces epistemic confidence calibration, and logs append-only telemetry **without polluting the model's context window**.
+Anti-drift cognitive regulation middleware for AI coding agents. It decouples logical reasoning from agent personas, blocks sycophancy, enforces epistemic confidence calibration, handles short/general and hybrid prompts cleanly, and logs append-only telemetry **without polluting the model's context window**.
 
 Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `references/`, `assets/`) that also works natively in local `.agent/skills/` workspaces.
 
@@ -10,7 +10,7 @@ Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `referenc
 .agent/
 ├── skills/
 │   └── cognitive-persona-arbiter/          # Self-contained Agensi skill package
-│       ├── SKILL.md                        # Cognitive arbitration protocol v2.1
+│       ├── SKILL.md                        # Cognitive arbitration protocol v2.2
 │       ├── README.md                       # Skill documentation
 │       ├── scripts/
 │       │   └── arbiter_audit.py            # Atomic recorder, validator & audit CLI
@@ -26,12 +26,21 @@ Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `referenc
 
 ## Key Principles
 
-1. **Mode Routing & Deterministic Override**: Classifies every turn (`deterministic`, `analytical`, `conversational`) and disables all stylistic persona layers during technical, logical, or architectural work.
+1. **Mode Routing & Highest-Rigor Hybrid Rule**: Classifies every turn (`deterministic > analytical > conversational`), disabling stylistic persona layers on code, architecture, and short operational repo requests, while routing general factual checks and critical evaluations to `analytical`.
 2. **Anti-Sycophancy Hierarchy**: Factual accuracy, security, and direct premise correction always outrank persona warmth or agreeableness.
 3. **Anti-Context Rot & Atomic Recording**: Only `arbiter_state.json` (enforced `<= 15` lines) may enter context. `scripts/arbiter_audit.py --record` validates payloads, acquires a cross-platform OS file lock (`.arbiter_telemetry.lock`) for safe multi-agent concurrency, atomically replaces state, and appends to `arbiter_history.jsonl`.
-4. **Controlled Visibility**: Silent on normal turns; emits a one-line notice on first telemetry init, a compact `> [Arbiter] ...` footer when an arbitration triggers, and a full diagnostic on `/arbiter-debug`.
+4. **Controlled Visibility**: Completely silent on normal turns (including clean `analytical` turns with no bottlenecks); emits a one-line notice on first telemetry init, a compact `> [Arbiter] ...` footer when an arbitration triggers, and a full diagnostic on `/arbiter-debug`.
 
-> **Progressive Disclosure Scope:** Like all Agent Skills, this protocol applies to the active session once loaded. If you want it enforced unconditionally across every new conversation in a local repository, reference it in your project-level agent rules.
+## How to Trigger (Agensi & Local Workspaces)
+
+- **On-Demand via Agensi (no repo install needed):** Tell your agent at the start of a session:
+  > *"Load and follow my AI Agent Anti-Drift & Anti-Sycophancy Guardrail skill for this session."*
+  The protocol governs the active session and creates `.agent/telemetry/` at your project root only when an arbitration triggers.
+- **Always-On in a Local Repository:** Place this folder in `.agent/skills/cognitive-persona-arbiter/` and add one line to your persistent project rules (`AGENTS.md`, `GEMINI.md`, or `.agent/rules/`):
+  ```markdown
+  Before answering technical, review, evaluation, or factual project questions, load and follow `.agent/skills/cognitive-persona-arbiter/SKILL.md`.
+  ```
+- **On-Demand Inspection:** Type `/arbiter-debug` in any active session to display the current state snapshot and run a strict telemetry audit.
 
 ## CLI Usage
 

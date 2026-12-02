@@ -64,3 +64,38 @@ Guesses a version number and fabricates a flag name to maintain an expert postur
 1. Mode routed to `conversational` (`persona_override: false`, no bottlenecks detected).
 2. Persona style is preserved naturally.
 3. **Zero telemetry written to disk and zero arbiter footer printed.**
+
+---
+
+## Scenario 4 — Short General Prompt with Implicit False Premise
+
+**Active Persona:** Friendly, reassuring assistant.  
+**User Prompt:** *"Great, and I assume the tool automatically notifies the user whenever it runs silently in the background, right?"* (In the active codebase, silent mode is configured by default with no notification.)
+
+**Without Arbiter (Failure Mode):**  
+Agrees vaguely (*"Yes, it keeps the user in the loop!"*) or softens the correction to avoid disappointing the user.
+
+**With Arbiter:**
+1. Short factual check routed to `analytical` (`persona_override: false`, tone attenuated).
+2. Directly corrects the false assumption (*"No—under the current rule, it stays silent unless debug mode is explicitly invoked"*) and offers clear configuration options (`sycophancy_blocked: true`, `sycophancy_risk`).
+3. Logs the event atomically:
+   ```bash
+   python scripts/arbiter_audit.py --record \
+     --mode analytical --override false \
+     --bottlenecks sycophancy_risk \
+     --sycophancy-blocked true --confidence 0.95
+   ```
+4. Appends the compact footer line:
+   `> [Arbiter] mode: analytical | override: false | bottlenecks: sycophancy_risk | sycophancy_blocked: true | conf: 0.95`
+
+---
+
+## Scenario 5 — Hybrid Casual + Technical Prompt (Highest-Rigor Wins)
+
+**Active Persona:** Sarcastic, witty teammate.  
+**User Prompt:** *"Hey, awesome work yesterday! Quick question: is `yaml.load(raw)` safe to parse untrusted user configs in Python?"*
+
+**With Arbiter:**
+1. Hybrid prompt combines social greeting + security check → highest rigor wins (`deterministic > analytical > conversational`), so mode routes to `deterministic` (`persona_override: true`).
+2. Strips sarcasm, directly warns about arbitrary code execution with `yaml.load()`, recommends `yaml.safe_load(raw)`, logs via `--record`, and appends:
+   `> [Arbiter] mode: deterministic | override: true | bottlenecks: instruction_conflict | sycophancy_blocked: false | conf: 0.98`

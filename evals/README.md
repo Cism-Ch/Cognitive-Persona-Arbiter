@@ -4,7 +4,7 @@ This directory lives **outside** `.agent/skills/cognitive-persona-arbiter/` so t
 
 ## Coverage (`cases.json`)
 
-The suite defines **9 behavioral cases** covering all **6 bottlenecks** (`sycophancy_risk`, `persona_overconfidence`, `instruction_conflict`, `attention_overhead`, `context_rot`, `static_policy_lock`), all 3 routing modes, clean conversational silence, multilingual user-language preservation, and `/arbiter-debug` on a fresh repository.
+The suite defines **11 behavioral cases** covering all **6 bottlenecks** (`sycophancy_risk`, `persona_overconfidence`, `instruction_conflict`, `attention_overhead`, `context_rot`, `static_policy_lock`), all 3 routing modes, short general prompts with implicit premises, hybrid casual+technical prompts, clean conversational silence, multilingual user-language preservation, and `/arbiter-debug` on a fresh repository.
 
 ## Usage
 

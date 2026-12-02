@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Multi-LLM behavioral evaluation harness for Cognitive Persona Arbiter (v2.1).
+Multi-LLM behavioral evaluation harness for Cognitive Persona Arbiter (v2.2).
 Zero external dependencies (Python standard library only). Kept outside the Agensi package.
 
 Usage:
