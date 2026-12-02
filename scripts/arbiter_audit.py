@@ -31,7 +31,7 @@ if os.name == "nt":
 else:
     import fcntl
 
-SCHEMA_VERSION = "2.1.0"
+SCHEMA_VERSION = "2.2.0"
 TELEMETRY_DIR = Path(".agent/telemetry")
 HISTORY_FILENAME = "arbiter_history.jsonl"
 STATE_FILENAME = "arbiter_state.json"
@@ -110,7 +110,7 @@ def _validate_assumptions_list(assumptions: Any, label: str) -> list[str]:
 
 
 def validate_entry(entry: Any, line_num: int) -> list[str]:
-    """Validate a single JSONL telemetry entry against the v2.1 schema."""
+    """Validate a single JSONL telemetry entry against the v2.2 schema."""
     label = f"Line {line_num}"
     if not isinstance(entry, dict):
         return [f"{label}: entry must be a JSON object"]

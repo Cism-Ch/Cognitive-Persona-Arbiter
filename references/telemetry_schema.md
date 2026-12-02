@@ -1,4 +1,4 @@
-# Telemetry Schema & CLI Reference (v2.1)
+# Telemetry Schema & CLI Reference (v2.2)
 
 This document specifies the host-project telemetry files managed and validated by `scripts/arbiter_audit.py`.
 
@@ -14,7 +14,7 @@ Telemetry files live in the user's host repository (never inside the skill packa
 
 | Concept | `arbiter_history.jsonl` Key | `arbiter_state.json` Key | Type & Constraints |
 | :--- | :--- | :--- | :--- |
-| Schema version | *(omitted)* | `schema_version` | Non-empty string (currently `"2.1.0"`). |
+| Schema version | *(omitted)* | `schema_version` | Non-empty string (currently `"2.2.0"`). |
 | Timestamp | `ts` (required) | `last_updated` | Valid ISO-8601 string (`null` allowed in initial state). |
 | Routing mode | `mode` (required) | `mode` | `deterministic`, `analytical`, or `conversational`. |
 | Persona suspended | `override` (required) | `persona_override` | `boolean` (must be `true` whenever `mode` is `deterministic`). |
