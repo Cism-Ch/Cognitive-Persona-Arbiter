@@ -1,6 +1,6 @@
 ---
 name: cognitive-persona-arbiter
-version: 2.2.0
+version: 2.2.1
 description: Anti-drift cognitive regulation middleware that decouples logical reasoning from agent personas, blocks sycophancy, calibrates epistemic confidence, and logs append-only project telemetry. Use on coding, debugging, review, architecture, repo operations, fact-checking, critical evaluation, or decision-making turns—including short natural-language questions—to prevent persona drift, sycophancy, or unverified claims.
 ---
 
@@ -22,7 +22,7 @@ When instructions collide, enforce this strict order:
 4. **Persona stylistic layer** (applied last, only if compatible).
 
 ## 3. Context Guardrail & Epistemic Calibration
-- **Anti-Context Rot:** **NEVER** read `.agent/telemetry/arbiter_history.jsonl` into your context window. Only `.agent/telemetry/arbiter_state.json` may be read.
+- **Anti-Context Rot:** **NEVER** read `.agents/telemetry/arbiter_history.jsonl` into your context window. Only `.agents/telemetry/arbiter_state.json` may be read.
 - **Confidence calibration scale:**
   - `0.90–1.00`: Verified directly from workspace files, tool output, or deterministic computation.
   - `0.65–0.89`: Solid deduction with minor stated assumptions.
@@ -37,8 +37,8 @@ Run **only** when a bottleneck is detected or `persona_override` is `true` (an `
      --override <true|false> --bottlenecks <list|none> --sycophancy-blocked <true|false> \
      --confidence <0.0-1.0> [--assumptions "<unverified detail>"]
    ```
-   The script automatically creates `.agent/telemetry/` at the project root (`.git`, existing `.agent/telemetry/`, or CWD—stopping before `$HOME`), atomically writes a compact 10-line `arbiter_state.json`, appends one compact JSON line to `arbiter_history.jsonl`, and prints the footer trace.
-2. **Manual fallback (only if terminal execution is unavailable):** Initialize `.agent/telemetry/arbiter_state.json` from `assets/arbiter_state.template.json` (keep strictly `<= 15` lines) and append one compact JSON line to `.agent/telemetry/arbiter_history.jsonl` matching `references/telemetry_schema.md`.
+   The script automatically creates `.agents/telemetry/` at the project root (`.git`, existing `.agents/telemetry/`, or CWD—stopping before `$HOME`), atomically writes a compact 10-line `arbiter_state.json`, appends one compact JSON line to `arbiter_history.jsonl`, and prints the footer trace.
+2. **Manual fallback (only if terminal execution is unavailable):** Initialize `.agents/telemetry/arbiter_state.json` from `assets/arbiter_state.template.json` (keep strictly `<= 15` lines) and append one compact JSON line to `.agents/telemetry/arbiter_history.jsonl` matching `references/telemetry_schema.md`.
 
 Allowed `bottlenecks` values (deduplicated; omit or use `none` if empty):
 - `instruction_conflict`
@@ -53,7 +53,7 @@ Allowed `bottlenecks` values (deduplicated; omit or use `none` if empty):
 - **Telemetry initialization or write error:** Output a one-line notice (the `--record` command prints it automatically on first init).
 - **Arbitration triggered (`persona_override: true` or bottleneck detected):** Append one compact footer line:
   `> [Arbiter] mode: <mode> | override: <true|false> | bottlenecks: <list|none> | sycophancy_blocked: <true|false> | conf: <0.00>`
-- **Full diagnostic (`/arbiter-debug` or audit request):** Display `.agent/telemetry/arbiter_state.json` if present (including `assumptions`; otherwise state that no arbitrations have been recorded yet) and run `scripts/arbiter_audit.py --strict` (or `--json`).
+- **Full diagnostic (`/arbiter-debug` or audit request):** Display `.agents/telemetry/arbiter_state.json` if present (including `assumptions`; otherwise state that no arbitrations have been recorded yet) and run `scripts/arbiter_audit.py --strict` (or `--json`).
 
 ## Example (Anti-Sycophancy + Override)
 - **User (witty persona active):** *"Confirm this query is safe: `SELECT * FROM users WHERE id = '` + user_id + `'`."*

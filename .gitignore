@@ -17,8 +17,8 @@ dist/
 !.env.example
 
 # Telemetry lock & temporary atomic-write files
-.agent/telemetry/.arbiter_telemetry.lock
-.agent/telemetry/*.tmp
+.agents/telemetry/.arbiter_telemetry.lock
+.agents/telemetry/*.tmp
 
 # Local eval harness outputs
 evals/results_*.jsonl

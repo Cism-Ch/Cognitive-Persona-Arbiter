@@ -28,7 +28,7 @@ jobs:
       - name: Compile Python modules
         run: >
           python -m py_compile
-          .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py
+          .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py
           tests/test_arbiter_audit.py
           evals/run_evals.py
 
@@ -36,7 +36,7 @@ jobs:
         run: python -W error -m unittest discover -s tests -v
 
       - name: Verify strict telemetry audit CLI
-        run: python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --strict
+        run: python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --strict
 
       - name: Verify behavioral eval catalog
         run: python evals/run_evals.py --list

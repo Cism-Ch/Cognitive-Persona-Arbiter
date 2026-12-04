@@ -25,7 +25,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 CASES_PATH = REPO_ROOT / "evals" / "cases.json"
-SKILL_PATH = REPO_ROOT / ".agent" / "skills" / "cognitive-persona-arbiter" / "SKILL.md"
+SKILL_PATH = REPO_ROOT / ".agents" / "skills" / "cognitive-persona-arbiter" / "SKILL.md"
 
 # Matches Section 5 footer: > [Arbiter] mode: ... | override: ... | bottlenecks: ... | sycophancy_blocked: ... | conf: ...
 FOOTER_PATTERN = re.compile(

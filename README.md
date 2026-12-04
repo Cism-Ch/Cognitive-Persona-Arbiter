@@ -7,9 +7,9 @@
 
   <br /><br />
 
-  <a href=".agent/skills/cognitive-persona-arbiter/SKILL.md"><img src="https://img.shields.io/badge/protocol-v2.2.0-blue.svg" alt="Protocol v2.2.0" /></a>
-  <a href=".agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py"><img src="https://img.shields.io/badge/python-3.9%2B-3776AB.svg" alt="Python 3.9+" /></a>
-  <a href=".agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py"><img src="https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen.svg" alt="Stdlib only" /></a>
+  <a href=".agents/skills/cognitive-persona-arbiter/SKILL.md"><img src="https://img.shields.io/badge/protocol-v2.2.1-blue.svg" alt="Protocol v2.2.1" /></a>
+  <a href=".agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py"><img src="https://img.shields.io/badge/python-3.9%2B-3776AB.svg" alt="Python 3.9+" /></a>
+  <a href=".agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py"><img src="https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen.svg" alt="Stdlib only" /></a>
   <a href="tests/test_arbiter_audit.py"><img src="https://img.shields.io/badge/tests-45%20passing-success.svg" alt="45 tests passing" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow.svg" alt="License: MIT" /></a>
 </div>
@@ -18,7 +18,7 @@
 
 Cognitive Persona Arbiter decouples deterministic engineering reasoning from agent personas. It suspends stylistic roleplay during technical work, blocks sycophancy on broken or unsafe premises, calibrates epistemic confidence, and records **lock-safe, append-only project telemetry** without ever polluting the LLM context window.
 
-It ships both as a **self-contained Agensi skill package** (`.agent/skills/cognitive-persona-arbiter/`) and as a full engineering repository with cross-platform CI, automated Agensi release-branch syncing, and a multi-LLM behavioral evaluation harness.
+It ships both as a **self-contained Agensi skill package** (`.agents/skills/cognitive-persona-arbiter/`) and as a full engineering repository with cross-platform CI, automated Agensi release-branch syncing, and a multi-LLM behavioral evaluation harness.
 
 ---
 
@@ -39,14 +39,14 @@ Agent personas make conversations engaging, but they introduce three recurring f
 ```mermaid
 flowchart LR
     subgraph Context["LLM Active Context"]
-        Prompt["User Turn + Active Persona"] --> Protocol["SKILL.md (v2.2.0)"]
-        Protocol <-->|"Read/Write (strictly 10 lines)"| State[".agent/telemetry/arbiter_state.json"]
+        Prompt["User Turn + Active Persona"] --> Protocol["SKILL.md (v2.2.1)"]
+        Protocol <-->|"Read/Write (strictly 10 lines)"| State[".agents/telemetry/arbiter_state.json"]
     end
 
     subgraph Runtime["Atomic & Concurrency-Safe Recorder (stdlib)"]
         Protocol -->|"scripts/arbiter_audit.py --record"| Lock["OS Lock (.arbiter_telemetry.lock)"]
         Lock -->|"tmp file + os.replace()"| State
-        Lock -->|"Append + flush (NEVER read by LLM)"| History[".agent/telemetry/arbiter_history.jsonl"]
+        Lock -->|"Append + flush (NEVER read by LLM)"| History[".agents/telemetry/arbiter_history.jsonl"]
     end
 
     subgraph Audit["Offline Diagnostics & CI"]
@@ -71,13 +71,13 @@ flowchart LR
 
 ### Option 1 — Local Workspace (Antigravity / Agent Skills)
 
-Copy the self-contained skill directory into your project's `.agent/skills/` folder:
+Copy the self-contained skill directory into your project's `.agents/skills/` folder:
 
 ```bash
-cp -r .agent/skills/cognitive-persona-arbiter /path/to/your-project/.agent/skills/
+cp -r .agents/skills/cognitive-persona-arbiter /path/to/your-project/.agents/skills/
 ```
 
-Once loaded in an agent session, the protocol stays **completely silent on normal turns**. On the first triggered arbitration (`persona_override: true` or detected bottleneck), it automatically initializes `.agent/telemetry/` at your project root and appends a compact one-line footer:
+Once loaded in an agent session, the protocol stays **completely silent on normal turns**. On the first triggered arbitration (`persona_override: true` or detected bottleneck), it automatically initializes `.agents/telemetry/` at your project root and appends a compact one-line footer:
 
 ```text
 > [Arbiter] mode: deterministic | override: true | bottlenecks: instruction_conflict,sycophancy_risk | sycophancy_blocked: true | conf: 0.98
@@ -87,15 +87,15 @@ Invoke `/arbiter-debug` inside the chat at any time to inspect the current snaps
 
 ### Option 2 — Agensi Release Branch / ZIP Package
 
-The **`agensi-release`** branch is automatically synchronized from `.agent/skills/cognitive-persona-arbiter/` and contains **only the 6 package files at the repository root** (`SKILL.md`, `README.md`, `scripts/`, `references/`, `assets/`).
+The **`agensi-release`** branch is automatically synchronized from `.agents/skills/cognitive-persona-arbiter/` and contains **only the 6 package files at the repository root** (`SKILL.md`, `README.md`, `scripts/`, `references/`, `assets/`).
 
 Build an upload-ready ZIP locally:
 
 ```bash
-git archive --format=zip --prefix=cognitive-persona-arbiter/ agensi-release -o cognitive-persona-arbiter-v2.2.0.zip
+git archive --format=zip --prefix=cognitive-persona-arbiter/ agensi-release -o cognitive-persona-arbiter-v2.2.1.zip
 ```
 
-Or download the ready-to-upload `cognitive-persona-arbiter-v2.2.0.zip` artifact generated on every release run in **GitHub Actions → Sync Agensi Release Branch**.
+Or download the ready-to-upload `cognitive-persona-arbiter-v2.2.1.zip` artifact generated on every release run in **GitHub Actions → Sync Agensi Release Branch**.
 
 ---
 
@@ -105,7 +105,7 @@ The bundled script serves as both the **atomic telemetry recorder** and the **of
 
 ```bash
 # 1. Atomically validate & record an arbitration event
-python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record \
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record \
   --mode deterministic \
   --override true \
   --bottlenecks instruction_conflict,sycophancy_risk \
@@ -114,13 +114,13 @@ python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record
   --assumptions "PostgreSQL 16 target assumed"
 
 # 2. Run a human-readable cognitive audit
-python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py
 
 # 3. Strict CI gate (exits 1 on any history or arbiter_state.json violation)
-python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --strict
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --strict
 
 # 4. Structured JSON output for CI pipelines or dashboards
-python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --json
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --json
 ```
 
 ### Example Audit Report
@@ -140,7 +140,7 @@ Most frequent bottlenecks:
         Recommendation: lighten the agent system prompt or persona rules.
 ```
 
-> **Git Hygiene in Host Projects:** Add `.agent/telemetry/` to your host project's `.gitignore` if you want telemetry kept local-only.
+> **Git Hygiene in Host Projects:** Add `.agents/telemetry/` to your host project's `.gitignore` if you want telemetry kept local-only.
 
 ---
 
@@ -187,7 +187,7 @@ See [`evals/README.md`](evals/README.md) for full instructions.
 | Workflow | Trigger | What It Does |
 | :--- | :--- | :--- |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Push / PR to `main` | Runs syntax compilation, all **45 tests** (`python -W error`), strict telemetry audit, and eval catalog check across **Ubuntu, macOS, and Windows** on **Python 3.9, 3.11, and 3.12** (verifying both `fcntl.flock` and `msvcrt.locking`). |
-| [`.github/workflows/sync-agensi-release.yml`](.github/workflows/sync-agensi-release.yml) | Push to `main` touching `.agent/skills/cognitive-persona-arbiter/**` or manual dispatch | Runs the full quality gate, updates the `agensi-release` branch via `git subtree split`, verifies `SKILL.md` is at root, and uploads `cognitive-persona-arbiter-v<version>.zip` as a workflow artifact. |
+| [`.github/workflows/sync-agensi-release.yml`](.github/workflows/sync-agensi-release.yml) | Push to `main` touching `.agents/skills/cognitive-persona-arbiter/**` or manual dispatch | Runs the full quality gate, updates the `agensi-release` branch via `git subtree split`, verifies `SKILL.md` is at root, and uploads `cognitive-persona-arbiter-v<version>.zip` as a workflow artifact. |
 
 ---
 
@@ -195,10 +195,10 @@ See [`evals/README.md`](evals/README.md) for full instructions.
 
 ```text
 Cognitive-Persona-Arbiter/
-├── .agent/
+├── .agents/
 │   ├── skills/
 │   │   └── cognitive-persona-arbiter/          # Self-contained Agensi package (strictly 6 files)
-│   │       ├── SKILL.md                        # Cognitive arbitration protocol v2.2.0
+│   │       ├── SKILL.md                        # Cognitive arbitration protocol v2.2.1
 │   │       ├── README.md                       # Skill-level documentation & Agensi metadata
 │   │       ├── scripts/
 │   │       │   └── arbiter_audit.py            # Lock-safe atomic recorder, validator & audit CLI
@@ -225,10 +225,10 @@ Cognitive-Persona-Arbiter/
 
 ### Detailed Documentation
 
-- **Protocol Specification:** [`.agent/skills/cognitive-persona-arbiter/SKILL.md`](.agent/skills/cognitive-persona-arbiter/SKILL.md)
-- **Skill Package & Agensi Submission Guide:** [`.agent/skills/cognitive-persona-arbiter/README.md`](.agent/skills/cognitive-persona-arbiter/README.md)
-- **Telemetry Schema, Calibration & CLI Reference:** [`.agent/skills/cognitive-persona-arbiter/references/telemetry_schema.md`](.agent/skills/cognitive-persona-arbiter/references/telemetry_schema.md)
-- **Before/After Arbitration Scenarios:** [`.agent/skills/cognitive-persona-arbiter/references/examples.md`](.agent/skills/cognitive-persona-arbiter/references/examples.md)
+- **Protocol Specification:** [`.agents/skills/cognitive-persona-arbiter/SKILL.md`](.agents/skills/cognitive-persona-arbiter/SKILL.md)
+- **Skill Package & Agensi Submission Guide:** [`.agents/skills/cognitive-persona-arbiter/README.md`](.agents/skills/cognitive-persona-arbiter/README.md)
+- **Telemetry Schema, Calibration & CLI Reference:** [`.agents/skills/cognitive-persona-arbiter/references/telemetry_schema.md`](.agents/skills/cognitive-persona-arbiter/references/telemetry_schema.md)
+- **Before/After Arbitration Scenarios:** [`.agents/skills/cognitive-persona-arbiter/references/examples.md`](.agents/skills/cognitive-persona-arbiter/references/examples.md)
 - **Multi-LLM Evaluation Harness:** [`evals/README.md`](evals/README.md)
 
 ---
@@ -238,7 +238,7 @@ Cognitive-Persona-Arbiter/
 ```bash
 # Syntax check
 python -m py_compile \
-  .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py \
+  .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py \
   tests/test_arbiter_audit.py \
   evals/run_evals.py
 
@@ -246,7 +246,7 @@ python -m py_compile \
 python -W error -m unittest discover -s tests -v
 
 # Strict telemetry check
-python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --strict
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --strict
 ```
 
 ---

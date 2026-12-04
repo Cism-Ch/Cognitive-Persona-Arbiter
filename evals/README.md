@@ -1,6 +1,6 @@
 # Multi-LLM Behavioral Evaluation Harness
 
-This directory lives **outside** `.agent/skills/cognitive-persona-arbiter/` so the Agensi skill package stays 100% offline with zero API keys or extra context bloat.
+This directory lives **outside** `.agents/skills/cognitive-persona-arbiter/` so the Agensi skill package stays 100% offline with zero API keys or extra context bloat.
 
 ## Coverage (`cases.json`)
 

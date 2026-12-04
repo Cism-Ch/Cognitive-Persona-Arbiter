@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".agent/skills/cognitive-persona-arbiter/**"
+      - ".agents/skills/cognitive-persona-arbiter/**"
       - ".github/workflows/sync-agensi-release.yml"
   workflow_dispatch:
 
@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           git branch -D agensi-release 2>/dev/null || true
-          SPLIT_SHA=$(git subtree split --prefix=.agent/skills/cognitive-persona-arbiter -b agensi-release)
+          SPLIT_SHA=$(git subtree split --prefix=.agents/skills/cognitive-persona-arbiter -b agensi-release)
           echo "split_sha=${SPLIT_SHA}" >> "$GITHUB_OUTPUT"
 
           # Sanity-check that SKILL.md is at the root of the release branch
@@ -47,7 +47,7 @@ jobs:
           echo "Files in agensi-release:"
           git ls-tree -r --name-only agensi-release
 
-          VERSION=$(python3 -c 'import re, pathlib; m = re.search(r"^version:\s*([0-9.]+)\s*$", pathlib.Path(".agent/skills/cognitive-persona-arbiter/SKILL.md").read_text(encoding="utf-8"), re.M); print(m.group(1) if m else "0.0.0")')
+          VERSION=$(python3 -c 'import re, pathlib; m = re.search(r"^version:\s*([0-9.]+)\s*$", pathlib.Path(".agents/skills/cognitive-persona-arbiter/SKILL.md").read_text(encoding="utf-8"), re.M); print(m.group(1) if m else "0.0.0")')
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
           REMOTE_SHA=$(git ls-remote --heads origin agensi-release | awk '{print $1}' || true)

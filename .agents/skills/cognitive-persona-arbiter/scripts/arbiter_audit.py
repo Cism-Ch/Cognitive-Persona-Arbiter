@@ -31,8 +31,8 @@ if os.name == "nt":
 else:
     import fcntl
 
-SCHEMA_VERSION = "2.2.0"
-TELEMETRY_DIR = Path(".agent/telemetry")
+SCHEMA_VERSION = "2.2.1"
+TELEMETRY_DIR = Path(".agents/telemetry")
 HISTORY_FILENAME = "arbiter_history.jsonl"
 STATE_FILENAME = "arbiter_state.json"
 LOCK_FILENAME = ".arbiter_telemetry.lock"
@@ -204,7 +204,7 @@ def validate_state_file(state_path: Path) -> list[str]:
 
 
 def find_project_root(start_dir: Path | None = None) -> Path:
-    """Find the host project root (.git or existing .agent/telemetry), defaulting to CWD."""
+    """Find the host project root (.git or existing .agents/telemetry), defaulting to CWD."""
     current = (start_dir or Path.cwd()).resolve()
     home = Path.home().resolve()
     for directory in (current, *current.parents):
@@ -414,7 +414,7 @@ def record_event(
     else:
         root = find_project_root(start_dir)
         history_path = root / HISTORY_PATH
-        init_dir_label = ".agent/telemetry/"
+        init_dir_label = ".agents/telemetry/"
     state_path = history_path.parent / STATE_FILENAME
 
     # Cap assumptions in state snapshot so arbiter_state.json stays concise; full list goes to JSONL

@@ -17,14 +17,14 @@ from pathlib import Path
 
 # Repository and self-contained Agensi skill paths
 REPO_ROOT = Path(__file__).resolve().parents[1]
-SKILL_DIR = REPO_ROOT / ".agent" / "skills" / "cognitive-persona-arbiter"
+SKILL_DIR = REPO_ROOT / ".agents" / "skills" / "cognitive-persona-arbiter"
 AUDIT_SCRIPT_PATH = SKILL_DIR / "scripts" / "arbiter_audit.py"
 SKILL_PATH = SKILL_DIR / "SKILL.md"
 README_PATH = SKILL_DIR / "README.md"
 SCHEMA_REF_PATH = SKILL_DIR / "references" / "telemetry_schema.md"
 EXAMPLES_REF_PATH = SKILL_DIR / "references" / "examples.md"
 STATE_TEMPLATE_PATH = SKILL_DIR / "assets" / "arbiter_state.template.json"
-STATE_PATH = REPO_ROOT / ".agent" / "telemetry" / "arbiter_state.json"
+STATE_PATH = REPO_ROOT / ".agents" / "telemetry" / "arbiter_state.json"
 EVAL_RUNNER_PATH = REPO_ROOT / "evals" / "run_evals.py"
 EVAL_CASES_PATH = REPO_ROOT / "evals" / "cases.json"
 
@@ -37,7 +37,7 @@ ALL_PACKAGE_FILES = (
     STATE_TEMPLATE_PATH,
 )
 
-# Dynamically load the script module (.agent is not a Python package)
+# Dynamically load the script module (.agents is not a Python package)
 _spec = importlib.util.spec_from_file_location("arbiter_audit", AUDIT_SCRIPT_PATH)
 assert _spec is not None and _spec.loader is not None
 arbiter_audit = importlib.util.module_from_spec(_spec)
@@ -174,7 +174,7 @@ class ValidateStateFileTests(unittest.TestCase):
     def test_corrupted_root_state_without_history_caught_from_subdirectory(self) -> None:
         with tempfile.TemporaryDirectory() as project_tmp:
             root = Path(project_tmp)
-            telemetry_dir = root / ".agent" / "telemetry"
+            telemetry_dir = root / ".agents" / "telemetry"
             telemetry_dir.mkdir(parents=True, exist_ok=True)
             # Only arbiter_state.json exists (no arbiter_history.jsonl yet), with invalid deterministic/override
             bad_state = {
@@ -341,8 +341,8 @@ class RecordModeTests(unittest.TestCase):
             # sycophancy_risk auto-included because sycophancy_blocked=True
             self.assertIn("sycophancy_risk", stdout)
 
-            state_file = project / ".agent" / "telemetry" / "arbiter_state.json"
-            history_file = project / ".agent" / "telemetry" / "arbiter_history.jsonl"
+            state_file = project / ".agents" / "telemetry" / "arbiter_state.json"
+            history_file = project / ".agents" / "telemetry" / "arbiter_history.jsonl"
             self.assertTrue(state_file.is_file())
             self.assertTrue(history_file.is_file())
 
@@ -385,10 +385,10 @@ class RecordModeTests(unittest.TestCase):
                     start_dir=project,
                 )
             self.assertEqual((c1, c2), (0, 0))
-            history_file = project / ".agent" / "telemetry" / "arbiter_history.jsonl"
+            history_file = project / ".agents" / "telemetry" / "arbiter_history.jsonl"
             self.assertEqual(len(history_file.read_text(encoding="utf-8").splitlines()), 2)
 
-            state_file = project / ".agent" / "telemetry" / "arbiter_state.json"
+            state_file = project / ".agents" / "telemetry" / "arbiter_state.json"
             state_data = json.loads(state_file.read_text(encoding="utf-8"))
             self.assertEqual(state_data["mode"], "analytical")
             self.assertFalse(state_data["persona_override"])
@@ -409,7 +409,7 @@ class RecordModeTests(unittest.TestCase):
                 )
             self.assertEqual(code, 1)
             self.assertIn("RECORD VALIDATION FAILED", err_buf.getvalue())
-            self.assertFalse((project / ".agent").exists())
+            self.assertFalse((project / ".agents").exists())
 
     def test_record_rejects_noop_and_deterministic_without_override(self) -> None:
         with tempfile.TemporaryDirectory() as project_tmp:
@@ -436,7 +436,7 @@ class RecordModeTests(unittest.TestCase):
                 )
             self.assertEqual(noop_code, 1)
             self.assertEqual(det_code, 1)
-            self.assertFalse((project / ".agent").exists())
+            self.assertFalse((project / ".agents").exists())
 
     def test_record_custom_path_prints_custom_dir_and_leaves_no_tmp_files(self) -> None:
         with tempfile.TemporaryDirectory() as project_tmp:
@@ -456,7 +456,7 @@ class RecordModeTests(unittest.TestCase):
             self.assertEqual(code, 0)
             stdout = buf.getvalue()
             self.assertIn(str(custom_dir), stdout)
-            self.assertNotIn(".agent/telemetry/", stdout)
+            self.assertNotIn(".agents/telemetry/", stdout)
             # Atomic write leaves no leftover .tmp files
             self.assertEqual(list(custom_dir.glob("*.tmp")), [])
             # Whitespace assumption filtered out before writing
@@ -500,7 +500,7 @@ class RecordModeTests(unittest.TestCase):
                 stdout, stderr = proc.communicate(timeout=15)
                 self.assertEqual(proc.returncode, 0, f"stdout={stdout}\nstderr={stderr}")
 
-            telemetry_dir = project / ".agent" / "telemetry"
+            telemetry_dir = project / ".agents" / "telemetry"
             history_file = telemetry_dir / "arbiter_history.jsonl"
             state_file = telemetry_dir / "arbiter_state.json"
 
@@ -520,7 +520,7 @@ class RecordModeTests(unittest.TestCase):
     def test_record_returns_error_on_lock_timeout(self) -> None:
         with tempfile.TemporaryDirectory() as project_tmp:
             project = Path(project_tmp)
-            telemetry_dir = project / ".agent" / "telemetry"
+            telemetry_dir = project / ".agents" / "telemetry"
             telemetry_dir.mkdir(parents=True, exist_ok=True)
 
             holder_code = "\n".join(
@@ -648,7 +648,7 @@ class AgensiCompatibilityTests(unittest.TestCase):
     def test_resolve_history_path_walks_up_from_subdirectory(self) -> None:
         with tempfile.TemporaryDirectory() as project_tmp:
             root = Path(project_tmp)
-            telemetry_dir = root / ".agent" / "telemetry"
+            telemetry_dir = root / ".agents" / "telemetry"
             telemetry_dir.mkdir(parents=True, exist_ok=True)
             history_file = telemetry_dir / "arbiter_history.jsonl"
             history_file.write_text(json.dumps(_valid_entry()) + "\n", encoding="utf-8")
@@ -662,7 +662,7 @@ class AgensiCompatibilityTests(unittest.TestCase):
     def test_resolve_history_path_stops_at_git_boundary(self) -> None:
         with tempfile.TemporaryDirectory() as outer_tmp:
             outer = Path(outer_tmp)
-            outer_telemetry = outer / ".agent" / "telemetry"
+            outer_telemetry = outer / ".agents" / "telemetry"
             outer_telemetry.mkdir(parents=True, exist_ok=True)
             (outer_telemetry / "arbiter_history.jsonl").write_text(
                 json.dumps(_valid_entry()) + "\n", encoding="utf-8"

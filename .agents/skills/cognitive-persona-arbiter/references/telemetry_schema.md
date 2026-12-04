@@ -6,15 +6,15 @@ This document specifies the host-project telemetry files managed and validated b
 
 Telemetry files live in the user's host repository (never inside the skill package):
 
-- `.agent/telemetry/arbiter_state.json`: Instantaneous snapshot, strictly `<= 15` lines (serialized as 10 lines by `--record`). This is the **only** telemetry file the LLM may read.
-- `.agent/telemetry/arbiter_history.jsonl`: Append-only long-term log (one compact JSON object per line). **Never load this file into the LLM context window.**
-- `.agent/telemetry/.arbiter_telemetry.lock`: OS-level exclusive lock file (`msvcrt.locking` on Windows, `fcntl.flock` on POSIX) used by `--record` to serialize concurrent multi-agent writes. Automatically released by the OS on process exit or crash.
+- `.agents/telemetry/arbiter_state.json`: Instantaneous snapshot, strictly `<= 15` lines (serialized as 10 lines by `--record`). This is the **only** telemetry file the LLM may read.
+- `.agents/telemetry/arbiter_history.jsonl`: Append-only long-term log (one compact JSON object per line). **Never load this file into the LLM context window.**
+- `.agents/telemetry/.arbiter_telemetry.lock`: OS-level exclusive lock file (`msvcrt.locking` on Windows, `fcntl.flock` on POSIX) used by `--record` to serialize concurrent multi-agent writes. Automatically released by the OS on process exit or crash.
 
 ## Field Mapping (`arbiter_history.jsonl` vs `arbiter_state.json`)
 
 | Concept | `arbiter_history.jsonl` Key | `arbiter_state.json` Key | Type & Constraints |
 | :--- | :--- | :--- | :--- |
-| Schema version | *(omitted)* | `schema_version` | Non-empty string (currently `"2.2.0"`). |
+| Schema version | *(omitted)* | `schema_version` | Non-empty string (currently `"2.2.1"`). |
 | Timestamp | `ts` (required) | `last_updated` | Valid ISO-8601 string (`null` allowed in initial state). |
 | Routing mode | `mode` (required) | `mode` | `deterministic`, `analytical`, or `conversational`. |
 | Persona suspended | `override` (required) | `persona_override` | `boolean` (must be `true` whenever `mode` is `deterministic`). |
@@ -55,7 +55,7 @@ python scripts/arbiter_audit.py --record \
 ```
 
 - Validates the payload before touching disk (exits `1` without writing if invalid, if `mode=deterministic` has `--override false`, or if neither `--override true` nor any bottleneck is provided).
-- Automatically finds the project root (`.git` or existing `.agent/telemetry/`, stopping before `$HOME` and falling back to `CWD`) and initializes `.agent/telemetry/` on first run (or the custom directory when `--path` is passed).
+- Automatically finds the project root (`.git` or existing `.agents/telemetry/`, stopping before `$HOME` and falling back to `CWD`) and initializes `.agents/telemetry/` on first run (or the custom directory when `--path` is passed).
 - Atomically writes a compact 10-line `arbiter_state.json` via temporary file + `os.replace()` and appends one compact JSON line to `arbiter_history.jsonl` under an OS-level lock (`.arbiter_telemetry.lock`, configurable via `--lock-timeout`, default `5.0s`).
 
 ### Audit Mode
@@ -63,7 +63,7 @@ python scripts/arbiter_audit.py --record \
 python scripts/arbiter_audit.py [--strict] [--json] [--path PATH]
 ```
 
-- Walks upward from `CWD` to locate `.agent/telemetry/arbiter_history.jsonl` or `.agent/telemetry/arbiter_state.json` (stopping at `.git` or `$HOME`), unless `--path` is passed explicitly.
+- Walks upward from `CWD` to locate `.agents/telemetry/arbiter_history.jsonl` or `.agents/telemetry/arbiter_state.json` (stopping at `.git` or `$HOME`), unless `--path` is passed explicitly.
 - Runs lock-free so audits work cleanly even on read-only CI mounts.
 - Validates both `arbiter_history.jsonl` and its sibling `arbiter_state.json` (including the `<= 15` lines anti-context-rot check).
 - `--strict`: Exits with code `1` on any schema or state validation error.

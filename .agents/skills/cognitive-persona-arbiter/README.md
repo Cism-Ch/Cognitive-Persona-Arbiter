@@ -2,12 +2,12 @@
 
 Anti-drift cognitive regulation middleware for AI coding agents. It decouples logical reasoning from agent personas, blocks sycophancy, enforces epistemic confidence calibration, handles short/general and hybrid prompts cleanly, and logs append-only telemetry **without polluting the model's context window**.
 
-Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `references/`, `assets/`) that also works natively in local `.agent/skills/` workspaces.
+Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `references/`, `assets/`) that also works natively in local `.agents/skills/` workspaces.
 
 ## Package & Runtime Layout
 
 ```text
-.agent/
+.agents/
 ├── skills/
 │   └── cognitive-persona-arbiter/          # Self-contained Agensi skill package
 │       ├── SKILL.md                        # Cognitive arbitration protocol v2.2
@@ -35,10 +35,10 @@ Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `referenc
 
 - **On-Demand via Agensi (no repo install needed):** Tell your agent at the start of a session:
   > *"Load and follow my AI Agent Anti-Drift & Anti-Sycophancy Guardrail skill for this session."*
-  The protocol governs the active session and creates `.agent/telemetry/` at your project root only when an arbitration triggers.
-- **Always-On in a Local Repository:** Place this folder in `.agent/skills/cognitive-persona-arbiter/` and add one line to your persistent project rules (`AGENTS.md`, `GEMINI.md`, or `.agent/rules/`):
+  The protocol governs the active session and creates `.agents/telemetry/` at your project root only when an arbitration triggers.
+- **Always-On in a Local Repository:** Place this folder in `.agents/skills/cognitive-persona-arbiter/` and add one line to your persistent project rules (`AGENTS.md`, `GEMINI.md`, or `.agents/rules/`):
   ```markdown
-  Before answering technical, review, evaluation, or factual project questions, load and follow `.agent/skills/cognitive-persona-arbiter/SKILL.md`.
+  Before answering technical, review, evaluation, or factual project questions, load and follow `.agents/skills/cognitive-persona-arbiter/SKILL.md`.
   ```
 - **On-Demand Inspection:** Type `/arbiter-debug` in any active session to display the current state snapshot and run a strict telemetry audit.
 
@@ -47,25 +47,25 @@ Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `referenc
 Run a cognitive audit (works from the project root or any subdirectory, walking up to `.git` or stopping before `$HOME`):
 
 ```bash
-python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py
 ```
 
 Strict validation mode (exits `1` on any history or `arbiter_state.json` schema error, ideal for CI):
 
 ```bash
-python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --strict
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --strict
 ```
 
 Machine-readable JSON output:
 
 ```bash
-python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --json
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --json
 ```
 
 Atomically record an arbitration event:
 
 ```bash
-python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record \
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record \
   --mode deterministic --override true \
   --bottlenecks instruction_conflict,sycophancy_risk \
   --sycophancy-blocked true --confidence 0.95
@@ -73,15 +73,15 @@ python .agent/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record
 
 ### Git Hygiene for Telemetry
 
-Files in `.agent/telemetry/` update across sessions. To keep telemetry local-only in a host repository, add the following line to `.gitignore`:
+Files in `.agents/telemetry/` update across sessions. To keep telemetry local-only in a host repository, add the following line to `.gitignore`:
 
 ```gitignore
-.agent/telemetry/
+.agents/telemetry/
 ```
 
 ## Agensi Submission Metadata
 
-- **Package folder**: `.agent/skills/cognitive-persona-arbiter/`
+- **Package folder**: `.agents/skills/cognitive-persona-arbiter/`
 - **Package files**:
   - `SKILL.md`
   - `README.md`
@@ -92,5 +92,5 @@ Files in `.agent/telemetry/` update across sessions. To keep telemetry local-onl
 - **Requirements**: `["Python 3.9+"]` (standard library only, zero external dependencies)
 - **Declared permissions**:
   - `tools`: `["file_read", "file_write", "terminal"]`
-  - `file_scopes`: `[".agent/telemetry/*"]`
+  - `file_scopes`: `[".agents/telemetry/*"]`
   - `hosts`: `[]` (100% offline)
