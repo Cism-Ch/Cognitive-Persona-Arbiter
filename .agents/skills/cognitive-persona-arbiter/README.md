@@ -30,6 +30,7 @@ Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `referenc
 2. **Anti-Sycophancy Hierarchy**: Factual accuracy, security, and direct premise correction always outrank persona warmth or agreeableness.
 3. **Anti-Context Rot & Atomic Recording**: Only `arbiter_state.json` (enforced `<= 15` lines) may enter context. `scripts/arbiter_audit.py --record` validates payloads, acquires a cross-platform OS file lock (`.arbiter_telemetry.lock`) for safe multi-agent concurrency, atomically replaces state, and appends to `arbiter_history.jsonl`.
 4. **Controlled Visibility**: Completely silent on normal turns (including clean `analytical` turns with no bottlenecks); emits a one-line notice on first telemetry init, a compact `> [Arbiter] ...` footer when an arbitration triggers, and a full diagnostic on `/arbiter-debug`.
+5. **AHC-1 Handoff Integrity**: When the host project provides `evals/handoff_bus.py`, the arbiter checks `inbox --to cognitive-persona-arbiter`, refuses silent downgrades of `BLOCK`/`ESCALATE` gates, and emits immutable arbitration gate manifests under `docs/handoffs/`.
 
 ## How to Trigger (Agensi & Local Workspaces)
 

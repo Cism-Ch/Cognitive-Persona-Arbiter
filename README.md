@@ -10,7 +10,7 @@
   <a href=".agents/skills/cognitive-persona-arbiter/SKILL.md"><img src="https://img.shields.io/badge/protocol-v2.2.1-blue.svg" alt="Protocol v2.2.1" /></a>
   <a href=".agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py"><img src="https://img.shields.io/badge/python-3.9%2B-3776AB.svg" alt="Python 3.9+" /></a>
   <a href=".agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py"><img src="https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen.svg" alt="Stdlib only" /></a>
-  <a href="tests/test_arbiter_audit.py"><img src="https://img.shields.io/badge/tests-45%20passing-success.svg" alt="45 tests passing" /></a>
+  <a href="tests/test_arbiter_audit.py"><img src="https://img.shields.io/badge/tests-46%20passing-success.svg" alt="46 tests passing" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow.svg" alt="License: MIT" /></a>
 </div>
 
@@ -186,7 +186,7 @@ See [`evals/README.md`](evals/README.md) for full instructions.
 
 | Workflow | Trigger | What It Does |
 | :--- | :--- | :--- |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Push / PR to `main` | Runs syntax compilation, all **45 tests** (`python -W error`), strict telemetry audit, and eval catalog check across **Ubuntu, macOS, and Windows** on **Python 3.9, 3.11, and 3.12** (verifying both `fcntl.flock` and `msvcrt.locking`). |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Push / PR to `main` | Runs syntax compilation, all **46 tests** (`python -W error`), strict telemetry audit, and eval catalog check across **Ubuntu, macOS, and Windows** on **Python 3.9, 3.11, and 3.12** (verifying both `fcntl.flock` and `msvcrt.locking`). |
 | [`.github/workflows/sync-agensi-release.yml`](.github/workflows/sync-agensi-release.yml) | Push to `main` touching `.agents/skills/cognitive-persona-arbiter/**` or manual dispatch | Runs the full quality gate, updates the `agensi-release` branch via `git subtree split`, verifies `SKILL.md` is at root, and uploads `cognitive-persona-arbiter-v<version>.zip` as a workflow artifact. |
 
 ---
@@ -215,7 +215,7 @@ Cognitive-Persona-Arbiter/
 │   ├── run_evals.py
 │   └── README.md
 ├── tests/
-│   └── test_arbiter_audit.py                   # 45 unit, 8-process concurrency & compliance tests
+│   └── test_arbiter_audit.py                   # 46 unit, 8-process concurrency & compliance tests
 ├── .github/workflows/
 │   ├── ci.yml
 │   └── sync-agensi-release.yml
@@ -242,7 +242,7 @@ python -m py_compile \
   tests/test_arbiter_audit.py \
   evals/run_evals.py
 
-# Full test suite (45 tests, warnings treated as errors)
+# Full test suite (46 tests, warnings treated as errors)
 python -W error -m unittest discover -s tests -v
 
 # Strict telemetry check

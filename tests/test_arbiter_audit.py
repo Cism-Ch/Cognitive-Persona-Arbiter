@@ -697,6 +697,14 @@ class AgensiCompatibilityTests(unittest.TestCase):
         self.assertLessEqual(len(skill_text.splitlines()), 75)
         self.assertIn("deterministic > analytical > conversational", skill_text)
 
+    def test_skill_documents_ahc1_handoff_contract(self) -> None:
+        skill_text = SKILL_PATH.read_text(encoding="utf-8")
+        self.assertIn("evals/handoff_bus.py", skill_text)
+        self.assertIn("inbox --to cognitive-persona-arbiter", skill_text)
+        self.assertIn("reply <HO-ID> --outcome ESCALATED", skill_text)
+        self.assertIn('type: "gate"', skill_text)
+        self.assertIn("ESCALATE", skill_text)
+
 
 class EvalHarnessTests(unittest.TestCase):
     """Verify multi-LLM evaluation cases and offline scoring engine."""

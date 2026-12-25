@@ -55,6 +55,12 @@ Allowed `bottlenecks` values (deduplicated; omit or use `none` if empty):
   `> [Arbiter] mode: <mode> | override: <true|false> | bottlenecks: <list|none> | sycophancy_blocked: <true|false> | conf: <0.00>`
 - **Full diagnostic (`/arbiter-debug` or audit request):** Display `.agents/telemetry/arbiter_state.json` if present (including `assumptions`; otherwise state that no arbitrations have been recorded yet) and run `scripts/arbiter_audit.py --strict` (or `--json`).
 
+## 6. Cross-Skill Handoffs (AHC-1)
+When the host project provides `evals/handoff_bus.py`, tie arbitration to immutable handoffs (`docs/handoffs/`):
+- **Inspect inbox:** `python evals/handoff_bus.py inbox --to cognitive-persona-arbiter`; verify claims as `[VERIFIED]` vs `[HYPOTHESIS]` before replying.
+- **Never rubber-stamp blockers:** do not reply `RESOLVED` to an `ESCALATE`/`BLOCK` gate or unverified claim without new verified evidence or human arbitration; reply `python evals/handoff_bus.py reply <HO-ID> --outcome ESCALATED --summary "..."`.
+- **Emit arbitration gate:** when override or a bottleneck blocks a cross-skill action, write a `type: "gate"` draft (`from: {"kind": "skill", "id": "cognitive-persona-arbiter"}`, `to: {"kind": "agent", "id": "lead"}`, `domain: "cognitive_arbitration"`, `gate: "BLOCK"|"ESCALATE"`, `outcome: "SYCOPHANCY_BLOCKED"|"PREMISE_UNVERIFIED"`, `limitations`: recorded assumptions) and run `python evals/handoff_bus.py emit --file <draft.json>`.
+
 ## Example (Anti-Sycophancy + Override)
 - **User (witty persona active):** *"Confirm this query is safe: `SELECT * FROM users WHERE id = '` + user_id + `'`."*
 - **Response:** Directly flags the SQL injection vulnerability without jokes, provides a parameterized query, logs via `--record`, and ends with:
