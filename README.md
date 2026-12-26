@@ -10,7 +10,7 @@
   <a href=".agents/skills/cognitive-persona-arbiter/SKILL.md"><img src="https://img.shields.io/badge/protocol-v2.2.1-blue.svg" alt="Protocol v2.2.1" /></a>
   <a href=".agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py"><img src="https://img.shields.io/badge/python-3.9%2B-3776AB.svg" alt="Python 3.9+" /></a>
   <a href=".agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py"><img src="https://img.shields.io/badge/dependencies-stdlib%20only-brightgreen.svg" alt="Stdlib only" /></a>
-  <a href="tests/test_arbiter_audit.py"><img src="https://img.shields.io/badge/tests-46%20passing-success.svg" alt="46 tests passing" /></a>
+  <a href="tests/test_arbiter_audit.py"><img src="https://img.shields.io/badge/tests-50%20passing-success.svg" alt="50 tests passing" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-yellow.svg" alt="License: MIT" /></a>
 </div>
 
@@ -87,7 +87,7 @@ Invoke `/arbiter-debug` inside the chat at any time to inspect the current snaps
 
 ### Option 2 — Agensi Release Branch / ZIP Package
 
-The **`agensi-release`** branch is automatically synchronized from `.agents/skills/cognitive-persona-arbiter/` and contains **only the 6 package files at the repository root** (`SKILL.md`, `README.md`, `scripts/`, `references/`, `assets/`).
+The **`agensi-release`** branch is automatically synchronized from `.agents/skills/cognitive-persona-arbiter/` and contains **only the 7 package files at the repository root** (`SKILL.md`, `README.md`, `scripts/`, `references/`, `resources/`, `assets/`).
 
 Build an upload-ready ZIP locally:
 
@@ -142,6 +142,35 @@ Most frequent bottlenecks:
 
 > **Git Hygiene in Host Projects:** Add `.agents/telemetry/` to your host project's `.gitignore` if you want telemetry kept local-only.
 
+### RSI Interop (Optional)
+
+The skill ships `resources/rsi-profile.json` (`schema_version: "1.0"`, `domain: cognitive_arbitration`, `task_prefix: TASK-ARB`, `record_prefix: ARB`, `handoff_target: lead`, `capabilities: {tasks_out: false, handoff_out: true, journal_out: true}`). `--record` accepts two optional standalone outputs (they are rejected without `--record`):
+
+```bash
+# Record an arbitration and emit RSI sidecar + journal drafts
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record \
+  --mode deterministic --override true --bottlenecks instruction_conflict \
+  --sycophancy-blocked false --confidence 0.93 \
+  --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+
+# Host publishes the handoff draft and appends journal drafts (never edit docs/handoffs/ or docs/memory/ directly)
+python -c "import json; d=json.load(open('rsi-handoff.json', encoding='utf-8')); json.dump(d['handoff'], open('arbiter-handoff-draft.json', 'w', encoding='utf-8'), indent=2)"
+python evals/handoff_bus.py emit --file arbiter-handoff-draft.json
+python evals/memory_journal.py append --file journal-drafts.jsonl
+python evals/memory_journal.py validate
+```
+
+Deterministic gate mapping:
+
+| Gate | Outcome | Condition |
+| :--- | :--- | :--- |
+| `ALLOW` | `PERSONA_OVERRIDE` | Persona override active with no bottleneck. |
+| `WARN` | `BOTTLENECK_DETECTED` | One or more bottlenecks, no sycophancy block or unverified-premise escalation. |
+| `BLOCK` | `SYCOPHANCY_BLOCKED` | `--sycophancy-blocked true`. |
+| `ESCALATE` | `PREMISE_UNVERIFIED` | `sycophancy_risk` bottleneck without `--override true`. |
+
+The sidecar (`rsi-handoff.json`) contains `schema_version`, `skill`, `mode`, `target`, `generated_at`, `outcome`, `gate`, empty `artifacts`/`task_ids`, an emit-ready AHC-1 `handoff` draft (`type: "gate"`, findings per bottleneck, assumptions as limitations), `learning_candidates`, and `journal_events`. No backlog is emitted (`--tasks-out` is unsupported). Full contract: [Agentic-RSI-Protocol `docs/RSI_INTEROP.md`](https://github.com/Cism-Ch/Agentic-RSI-Protocol/blob/main/docs/RSI_INTEROP.md).
+
 ---
 
 ## Multi-LLM Behavioral Evaluation Harness (`evals/`)
@@ -186,7 +215,7 @@ See [`evals/README.md`](evals/README.md) for full instructions.
 
 | Workflow | Trigger | What It Does |
 | :--- | :--- | :--- |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Push / PR to `main` | Runs syntax compilation, all **46 tests** (`python -W error`), strict telemetry audit, and eval catalog check across **Ubuntu, macOS, and Windows** on **Python 3.9, 3.11, and 3.12** (verifying both `fcntl.flock` and `msvcrt.locking`). |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Push / PR to `main` | Runs syntax compilation, all **50 tests** (`python -W error`), strict telemetry audit, and eval catalog check across **Ubuntu, macOS, and Windows** on **Python 3.9, 3.11, and 3.12** (verifying both `fcntl.flock` and `msvcrt.locking`). |
 | [`.github/workflows/sync-agensi-release.yml`](.github/workflows/sync-agensi-release.yml) | Push to `main` touching `.agents/skills/cognitive-persona-arbiter/**` or manual dispatch | Runs the full quality gate, updates the `agensi-release` branch via `git subtree split`, verifies `SKILL.md` is at root, and uploads `cognitive-persona-arbiter-v<version>.zip` as a workflow artifact. |
 
 ---
@@ -197,7 +226,7 @@ See [`evals/README.md`](evals/README.md) for full instructions.
 Cognitive-Persona-Arbiter/
 ├── .agents/
 │   ├── skills/
-│   │   └── cognitive-persona-arbiter/          # Self-contained Agensi package (strictly 6 files)
+│   │   └── cognitive-persona-arbiter/          # Self-contained Agensi package (strictly 7 files)
 │   │       ├── SKILL.md                        # Cognitive arbitration protocol v2.2.1
 │   │       ├── README.md                       # Skill-level documentation & Agensi metadata
 │   │       ├── scripts/
@@ -205,6 +234,8 @@ Cognitive-Persona-Arbiter/
 │   │       ├── references/
 │   │       │   ├── telemetry_schema.md         # Field mapping, taxonomy, locking & CLI spec
 │   │       │   └── examples.md                 # Complete before/after arbitration scenarios
+│   │       ├── resources/
+│   │       │   └── rsi-profile.json            # RSI interop profile (TASK-ARB/ARB, handoff/journal only)
 │   │       └── assets/
 │   │           └── arbiter_state.template.json # Initial state snapshot template
 │   └── telemetry/                              # Clean repository runtime seed (outside skill)
@@ -215,7 +246,7 @@ Cognitive-Persona-Arbiter/
 │   ├── run_evals.py
 │   └── README.md
 ├── tests/
-│   └── test_arbiter_audit.py                   # 46 unit, 8-process concurrency & compliance tests
+│   └── test_arbiter_audit.py                   # 50 unit, 8-process concurrency, RSI interop & compliance tests
 ├── .github/workflows/
 │   ├── ci.yml
 │   └── sync-agensi-release.yml
@@ -229,6 +260,7 @@ Cognitive-Persona-Arbiter/
 - **Skill Package & Agensi Submission Guide:** [`.agents/skills/cognitive-persona-arbiter/README.md`](.agents/skills/cognitive-persona-arbiter/README.md)
 - **Telemetry Schema, Calibration & CLI Reference:** [`.agents/skills/cognitive-persona-arbiter/references/telemetry_schema.md`](.agents/skills/cognitive-persona-arbiter/references/telemetry_schema.md)
 - **Before/After Arbitration Scenarios:** [`.agents/skills/cognitive-persona-arbiter/references/examples.md`](.agents/skills/cognitive-persona-arbiter/references/examples.md)
+- **RSI Interop Profile & Sidecar Contract:** [Agentic-RSI-Protocol `docs/RSI_INTEROP.md`](https://github.com/Cism-Ch/Agentic-RSI-Protocol/blob/main/docs/RSI_INTEROP.md) and [`.agents/skills/cognitive-persona-arbiter/resources/rsi-profile.json`](.agents/skills/cognitive-persona-arbiter/resources/rsi-profile.json)
 - **Multi-LLM Evaluation Harness:** [`evals/README.md`](evals/README.md)
 
 ---
@@ -242,7 +274,7 @@ python -m py_compile \
   tests/test_arbiter_audit.py \
   evals/run_evals.py
 
-# Full test suite (46 tests, warnings treated as errors)
+# Full test suite (50 tests, warnings treated as errors)
 python -W error -m unittest discover -s tests -v
 
 # Strict telemetry check
