@@ -17,6 +17,8 @@ Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `referenc
 │       ├── references/
 │       │   ├── telemetry_schema.md         # Full schema, calibration & CLI reference
 │       │   └── examples.md                 # Before/after arbitration scenarios
+│       ├── resources/
+│       │   └── rsi-profile.json            # RSI interop profile (TASK-ARB/ARB, handoff/journal only)
 │       └── assets/
 │           └── arbiter_state.template.json # Initial snapshot template
 └── telemetry/                              # Host-project runtime data (outside package)
@@ -74,17 +76,34 @@ python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --recor
 
 ### RSI Interop (Optional)
 
-The skill ships `resources/rsi-profile.json` (`domain: cognitive_arbitration`, `task_prefix: TASK-ARB`, `record_prefix: ARB`). `--record` accepts two optional standalone outputs:
+The skill ships `resources/rsi-profile.json` (`schema_version: "1.0"`, `domain: cognitive_arbitration`, `task_prefix: TASK-ARB`, `record_prefix: ARB`, `handoff_target: lead`, `capabilities: {tasks_out: false, handoff_out: true, journal_out: true}`). `--handoff-out` and `--journal-out` are accepted only together with `--record`; `--tasks-out` is intentionally unsupported. Outputs are written at caller-selected paths and never touch `docs/TASKS.md`, `docs/handoffs/`, or `docs/memory/`.
 
 ```bash
 python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record \
   --mode deterministic --override true --bottlenecks instruction_conflict \
   --sycophancy-blocked false --confidence 0.93 \
   --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+
+# Host merge (run by the host repository, never by the skill)
+python -c "import json; d=json.load(open('rsi-handoff.json', encoding='utf-8')); json.dump(d['handoff'], open('arbiter-handoff-draft.json', 'w', encoding='utf-8'), indent=2)"
+python evals/handoff_bus.py emit --file arbiter-handoff-draft.json
+python evals/memory_journal.py append --file journal-drafts.jsonl
+python evals/memory_journal.py validate
+python evals/memory_journal.py render
 ```
 
-- **Handoff sidecar (`rsi-handoff.json`):** emit-ready AHC-1 gate draft (`handoff`) with deterministic gate mapping (`ALLOW` override only, `WARN` bottleneck, `BLOCK` sycophancy blocked, `ESCALATE` unverified premise), `learning_candidates`, and `journal_events`.
-- **Journal drafts (`journal-drafts.jsonl`):** feed to `python evals/memory_journal.py append --file journal-drafts.jsonl`; emit the handoff with `python evals/handoff_bus.py emit --file <draft.json>`. Never edit `docs/handoffs/` or `docs/memory/` directly.
+- **Gate mapping (`_classify_arbitration_gate`):**
+
+| Gate | Outcome | Condition |
+| :--- | :--- | :--- |
+| `ALLOW` | `PERSONA_OVERRIDE` | Override active with no bottleneck. |
+| `WARN` | `BOTTLENECK_DETECTED` | Bottleneck(s) detected, not blocked or escalated. |
+| `BLOCK` | `SYCOPHANCY_BLOCKED` | `--sycophancy-blocked true`. |
+| `ESCALATE` | `PREMISE_UNVERIFIED` | `sycophancy_risk` bottleneck without `--override true`. |
+
+- **Handoff sidecar (`rsi-handoff.json`):** `schema_version`, `skill`, `mode`, `target`, `generated_at`, `outcome`, `gate`, `artifacts: []`, `task_ids: []`, `handoff` (emit-ready AHC-1 `type: "gate"` draft with one finding per bottleneck and assumptions as `limitations`), `learning_candidates`, and `journal_events`.
+- **Journal drafts (`journal-drafts.jsonl`):** `FINDING` when bottlenecks/block occurred, otherwise `TELEMETRY`; `actor: {kind: "skill", id: "cognitive-persona-arbiter"}`, `status: "OPEN"`, no `id`/`created_at`/`evidence`.
+- **Canonical contract:** `docs/RSI_INTEROP.md` in the Agentic-RSI-Protocol repository (host-side contract; the package itself stays 100% offline).
 
 ### Git Hygiene for Telemetry
 
