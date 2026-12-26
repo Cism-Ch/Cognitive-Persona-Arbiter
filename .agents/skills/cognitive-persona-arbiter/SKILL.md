@@ -61,6 +61,11 @@ When the host project provides `evals/handoff_bus.py`, tie arbitration to immuta
 - **Never rubber-stamp blockers:** do not reply `RESOLVED` to an `ESCALATE`/`BLOCK` gate or unverified claim without new verified evidence or human arbitration; reply `python evals/handoff_bus.py reply <HO-ID> --outcome ESCALATED --summary "..."`.
 - **Emit arbitration gate:** when override or a bottleneck blocks a cross-skill action, write a `type: "gate"` draft (`from: {"kind": "skill", "id": "cognitive-persona-arbiter"}`, `to: {"kind": "agent", "id": "lead"}`, `domain: "cognitive_arbitration"`, `gate: "BLOCK"|"ESCALATE"`, `outcome: "SYCOPHANCY_BLOCKED"|"PREMISE_UNVERIFIED"`, `limitations`: recorded assumptions) and run `python evals/handoff_bus.py emit --file <draft.json>`.
 
+## 7. RSI Interop (Optional)
+- **Profile:** [rsi-profile.json](./resources/rsi-profile.json) (`domain: cognitive_arbitration`, `task_prefix: TASK-ARB`, `record_prefix: ARB`).
+- **Outputs (`--record` only):** `--handoff-out <file>` writes `rsi-handoff.json` (emit-ready AHC-1 gate: `ALLOW` override only, `WARN` bottleneck, `BLOCK` sycophancy blocked, `ESCALATE` unverified premise, plus `journal_events`); `--journal-out <file>` writes JSONL drafts for `python evals/memory_journal.py append --file <drafts.jsonl>`.
+- Never edit `docs/handoffs/` or `docs/memory/` directly; emit with `python evals/handoff_bus.py emit --file <draft.json>`.
+
 ## Example (Anti-Sycophancy + Override)
 - **User (witty persona active):** *"Confirm this query is safe: `SELECT * FROM users WHERE id = '` + user_id + `'`."*
 - **Response:** Directly flags the SQL injection vulnerability without jokes, provides a parameterized query, logs via `--record`, and ends with:

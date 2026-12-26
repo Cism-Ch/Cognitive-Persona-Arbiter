@@ -24,6 +24,7 @@ README_PATH = SKILL_DIR / "README.md"
 SCHEMA_REF_PATH = SKILL_DIR / "references" / "telemetry_schema.md"
 EXAMPLES_REF_PATH = SKILL_DIR / "references" / "examples.md"
 STATE_TEMPLATE_PATH = SKILL_DIR / "assets" / "arbiter_state.template.json"
+PROFILE_PATH = SKILL_DIR / "resources" / "rsi-profile.json"
 STATE_PATH = REPO_ROOT / ".agents" / "telemetry" / "arbiter_state.json"
 EVAL_RUNNER_PATH = REPO_ROOT / "evals" / "run_evals.py"
 EVAL_CASES_PATH = REPO_ROOT / "evals" / "cases.json"
@@ -35,6 +36,7 @@ ALL_PACKAGE_FILES = (
     SCHEMA_REF_PATH,
     EXAMPLES_REF_PATH,
     STATE_TEMPLATE_PATH,
+    PROFILE_PATH,
 )
 
 # Dynamically load the script module (.agents is not a Python package)
@@ -683,7 +685,7 @@ class AgensiCompatibilityTests(unittest.TestCase):
             resolved = arbiter_audit.find_project_root(start_dir=nested)
             self.assertEqual(resolved, nested.resolve())
 
-    def test_skill_package_contains_exactly_six_clean_files(self) -> None:
+    def test_skill_package_contains_exact_clean_files(self) -> None:
         actual = sorted(
             p.relative_to(SKILL_DIR).as_posix()
             for p in SKILL_DIR.rglob("*")
@@ -704,6 +706,97 @@ class AgensiCompatibilityTests(unittest.TestCase):
         self.assertIn("reply <HO-ID> --outcome ESCALATED", skill_text)
         self.assertIn('type: "gate"', skill_text)
         self.assertIn("ESCALATE", skill_text)
+
+
+class RsiInteropTests(unittest.TestCase):
+    """Tests for optional RSI profile, handoff sidecar, and journal drafts."""
+
+    def test_profile_contract(self) -> None:
+        profile = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(profile["schema_version"], "1.0")
+        self.assertEqual(profile["skill"], "cognitive-persona-arbiter")
+        self.assertEqual(profile["domain"], "cognitive_arbitration")
+        self.assertEqual(profile["task_prefix"], "TASK-ARB")
+        self.assertEqual(profile["record_prefix"], "ARB")
+        self.assertIs(profile["capabilities"]["tasks_out"], False)
+        self.assertIs(profile["capabilities"]["handoff_out"], True)
+        self.assertIs(profile["capabilities"]["journal_out"], True)
+
+    def test_record_writes_sidecar_and_journal_drafts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "project"
+            project.mkdir()
+            out_dir = Path(tmp) / "out"
+            handoff_path = out_dir / "rsi-handoff.json"
+            journal_path = out_dir / "drafts.jsonl"
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                code = arbiter_audit.record_event(
+                    mode="deterministic",
+                    override=True,
+                    bottlenecks=["instruction_conflict"],
+                    sycophancy_blocked=True,
+                    confidence=0.95,
+                    assumptions=["SDK version unverified"],
+                    start_dir=project,
+                    handoff_out=handoff_path,
+                    journal_out=journal_path,
+                )
+            self.assertEqual(code, 0, buf.getvalue())
+            self.assertTrue(handoff_path.is_file())
+            self.assertTrue(journal_path.is_file())
+
+            sidecar = json.loads(handoff_path.read_text(encoding="utf-8"))
+            self.assertEqual(sidecar["skill"], "cognitive-persona-arbiter")
+            self.assertEqual(sidecar["mode"], "deterministic")
+            self.assertEqual(sidecar["gate"], "BLOCK")
+            self.assertEqual(sidecar["outcome"], "SYCOPHANCY_BLOCKED")
+            self.assertEqual(sidecar["task_ids"], [])
+            self.assertEqual(sidecar["handoff"]["type"], "gate")
+            self.assertEqual(sidecar["handoff"]["from"]["id"], "cognitive-persona-arbiter")
+            self.assertEqual(sidecar["handoff"]["domain"], "cognitive_arbitration")
+            self.assertEqual(sidecar["handoff"]["limitations"], ["SDK version unverified"])
+            self.assertEqual(sidecar["journal_events"][0]["type"], "FINDING")
+
+            drafts = [
+                json.loads(line)
+                for line in journal_path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            self.assertEqual(drafts, sidecar["journal_events"])
+            self.assertIn("Wrote RSI handoff sidecar", buf.getvalue())
+            self.assertIn("Wrote memory journal drafts", buf.getvalue())
+
+    def test_override_only_sidecar_uses_allow_and_telemetry(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp) / "project"
+            project.mkdir()
+            handoff_path = Path(tmp) / "rsi-handoff.json"
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = arbiter_audit.record_event(
+                    mode="deterministic",
+                    override=True,
+                    bottlenecks=[],
+                    sycophancy_blocked=False,
+                    confidence=0.92,
+                    assumptions=[],
+                    start_dir=project,
+                    handoff_out=handoff_path,
+                )
+            self.assertEqual(code, 0)
+            sidecar = json.loads(handoff_path.read_text(encoding="utf-8"))
+            self.assertEqual(sidecar["gate"], "ALLOW")
+            self.assertEqual(sidecar["outcome"], "PERSONA_OVERRIDE")
+            self.assertEqual(sidecar["journal_events"][0]["type"], "TELEMETRY")
+            self.assertEqual(sidecar["handoff"]["findings"], [])
+
+    def test_rsi_flags_require_record_mode(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            err_buf = io.StringIO()
+            with contextlib.redirect_stderr(err_buf):
+                code = arbiter_audit.main(["--handoff-out", str(Path(tmp) / "h.json")])
+            self.assertEqual(code, 1)
+            self.assertIn("--record", err_buf.getvalue())
 
 
 class EvalHarnessTests(unittest.TestCase):

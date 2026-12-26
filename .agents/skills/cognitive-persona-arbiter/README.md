@@ -2,7 +2,7 @@
 
 Anti-drift cognitive regulation middleware for AI coding agents. It decouples logical reasoning from agent personas, blocks sycophancy, enforces epistemic confidence calibration, handles short/general and hybrid prompts cleanly, and logs append-only telemetry **without polluting the model's context window**.
 
-Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `references/`, `assets/`) that also works natively in local `.agents/skills/` workspaces.
+Packaged as a self-contained **Agensi** skill (`SKILL.md`, `scripts/`, `references/`, `assets/`, `resources/`) that also works natively in local `.agents/skills/` workspaces.
 
 ## Package & Runtime Layout
 
@@ -72,6 +72,20 @@ python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --recor
   --sycophancy-blocked true --confidence 0.95
 ```
 
+### RSI Interop (Optional)
+
+The skill ships `resources/rsi-profile.json` (`domain: cognitive_arbitration`, `task_prefix: TASK-ARB`, `record_prefix: ARB`). `--record` accepts two optional standalone outputs:
+
+```bash
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record \
+  --mode deterministic --override true --bottlenecks instruction_conflict \
+  --sycophancy-blocked false --confidence 0.93 \
+  --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+```
+
+- **Handoff sidecar (`rsi-handoff.json`):** emit-ready AHC-1 gate draft (`handoff`) with deterministic gate mapping (`ALLOW` override only, `WARN` bottleneck, `BLOCK` sycophancy blocked, `ESCALATE` unverified premise), `learning_candidates`, and `journal_events`.
+- **Journal drafts (`journal-drafts.jsonl`):** feed to `python evals/memory_journal.py append --file journal-drafts.jsonl`; emit the handoff with `python evals/handoff_bus.py emit --file <draft.json>`. Never edit `docs/handoffs/` or `docs/memory/` directly.
+
 ### Git Hygiene for Telemetry
 
 Files in `.agents/telemetry/` update across sessions. To keep telemetry local-only in a host repository, add the following line to `.gitignore`:
@@ -90,6 +104,7 @@ Files in `.agents/telemetry/` update across sessions. To keep telemetry local-on
   - `references/telemetry_schema.md`
   - `references/examples.md`
   - `assets/arbiter_state.template.json`
+  - `resources/rsi-profile.json`
 - **Requirements**: `["Python 3.9+"]` (standard library only, zero external dependencies)
 - **Declared permissions**:
   - `tools`: `["file_read", "file_write", "terminal"]`
