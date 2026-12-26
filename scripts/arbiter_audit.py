@@ -32,6 +32,8 @@ else:
     import fcntl
 
 SCHEMA_VERSION = "2.2.1"
+SKILL_NAME = "cognitive-persona-arbiter"
+SKILL_DOMAIN = "cognitive_arbitration"
 TELEMETRY_DIR = Path(".agents/telemetry")
 HISTORY_FILENAME = "arbiter_history.jsonl"
 STATE_FILENAME = "arbiter_state.json"
@@ -359,6 +361,129 @@ def _parse_bottlenecks(raw_items: list[str] | None) -> list[str]:
     return result
 
 
+def _classify_arbitration_gate(entry: dict[str, Any]) -> tuple[str, str]:
+    """Map an arbitration event to a deterministic AHC-1 (gate, outcome) pair."""
+    bottlenecks = entry["bottlenecks"]
+    if entry["sycophancy_blocked"]:
+        return "BLOCK", "SYCOPHANCY_BLOCKED"
+    if not entry["override"] and "sycophancy_risk" in bottlenecks:
+        return "ESCALATE", "PREMISE_UNVERIFIED"
+    if bottlenecks:
+        return "WARN", "BOTTLENECK_DETECTED"
+    return "ALLOW", "PERSONA_OVERRIDE"
+
+
+def build_rsi_sidecar(entry: dict[str, Any], target: str) -> dict[str, Any]:
+    """Build an emit-ready AHC-1 sidecar draft from a valid arbitration entry."""
+    gate, outcome = _classify_arbitration_gate(entry)
+    mode = entry["mode"]
+    bottlenecks = list(entry["bottlenecks"])
+    assumptions = list(entry["assumptions"])
+    bn_display = ",".join(bottlenecks) if bottlenecks else "none"
+    summary = (
+        f"Cognitive arbitration mode={mode}; override={str(entry['override']).lower()}; "
+        f"bottlenecks={bn_display}; sycophancy_blocked={str(entry['sycophancy_blocked']).lower()}; "
+        f"confidence={entry['confidence']:.2f}."
+    )[:500]
+    rationale = (
+        f"Arbitration gate={gate}; bottlenecks={bn_display}; "
+        f"assumptions={len(assumptions)}."
+    )
+    confidence = (
+        "HIGH" if entry["confidence"] >= 0.90 else ("MEDIUM" if entry["confidence"] >= 0.65 else "LOW")
+    )
+
+    findings: list[dict[str, Any]] = []
+    for bn in bottlenecks:
+        findings.append(
+            {
+                "ref": f"arbiter:{bn}",
+                "severity": "high" if bn in ("sycophancy_risk", "persona_overconfidence") else "medium",
+                "status": "OBSERVED",
+                "notes": f"Bottleneck '{bn}' detected during {mode} arbitration.",
+            }
+        )
+
+    learning_candidates: list[dict[str, Any]] = []
+    if findings:
+        learning_candidates.append(
+            {
+                "kind": "rule_candidate",
+                "summary": f"Cognitive arbitration surfaced {len(findings)} bottleneck(s) ({gate}).",
+                "rationale": "Recurring bottlenecks may justify a preventive rule via memory_engine.py --propose.",
+                "tags": [SKILL_DOMAIN, "rsi"],
+            }
+        )
+
+    journal_type = "FINDING" if (bottlenecks or entry["sycophancy_blocked"]) else "TELEMETRY"
+    journal_draft = {
+        "type": journal_type,
+        "actor": {"kind": "skill", "id": SKILL_NAME},
+        "title": f"Cognitive arbitration: {mode} ({outcome})"[:200],
+        "summary": summary,
+        "rationale": rationale,
+        "status": "OPEN",
+        "tags": [SKILL_DOMAIN, "rsi", "arbiter"],
+        "confidence": confidence,
+        "source": "cognitive-persona-arbiter/scripts/arbiter_audit.py",
+    }
+
+    handoff = {
+        "type": "gate",
+        "from": {"kind": "skill", "id": SKILL_NAME},
+        "to": {"kind": "agent", "id": "lead"},
+        "gate": gate,
+        "domain": SKILL_DOMAIN,
+        "outcome": outcome,
+        "summary": summary,
+        "findings": findings,
+        "actions": [],
+        "artifacts": [],
+        "limitations": assumptions if assumptions else ["No unverified assumptions recorded."],
+    }
+
+    return {
+        "schema_version": "1.0",
+        "skill": SKILL_NAME,
+        "mode": mode,
+        "target": target,
+        "generated_at": entry["ts"],
+        "outcome": outcome,
+        "gate": gate,
+        "artifacts": [],
+        "task_ids": [],
+        "handoff": handoff,
+        "learning_candidates": learning_candidates,
+        "journal_events": [journal_draft],
+    }
+
+
+def write_rsi_outputs(
+    entry: dict[str, Any],
+    target: str,
+    *,
+    handoff_out: Path | None = None,
+    journal_out: Path | None = None,
+) -> None:
+    """Write optional RSI handoff sidecar and JSONL memory journal drafts."""
+    sidecar = build_rsi_sidecar(entry, target)
+    if handoff_out is not None:
+        handoff_out.parent.mkdir(parents=True, exist_ok=True)
+        handoff_out.write_text(
+            json.dumps(sidecar, indent=2, ensure_ascii=True) + "\n",
+            encoding="utf-8",
+        )
+        print(f"[OK] Wrote RSI handoff sidecar to {handoff_out}")
+    if journal_out is not None:
+        journal_out.parent.mkdir(parents=True, exist_ok=True)
+        lines = [json.dumps(event, ensure_ascii=True) for event in sidecar["journal_events"]]
+        journal_out.write_text(
+            "\n".join(lines) + ("\n" if lines else ""),
+            encoding="utf-8",
+        )
+        print(f"[OK] Wrote memory journal drafts to {journal_out}")
+
+
 def record_event(
     *,
     mode: str,
@@ -371,6 +496,8 @@ def record_event(
     explicit_path: Path | None = None,
     start_dir: Path | None = None,
     lock_timeout: float = DEFAULT_LOCK_TIMEOUT,
+    handoff_out: Path | None = None,
+    journal_out: Path | None = None,
 ) -> int:
     """Validate and atomically record an arbitration event to state + append-only history."""
     timestamp = ts or datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
@@ -453,6 +580,17 @@ def record_event(
         f"bottlenecks: {bn_display} | sycophancy_blocked: {str(sycophancy_blocked).lower()} | "
         f"conf: {entry['confidence']:.2f}"
     )
+    if handoff_out is not None or journal_out is not None:
+        try:
+            write_rsi_outputs(
+                entry,
+                str(history_path.parent),
+                handoff_out=handoff_out,
+                journal_out=journal_out,
+            )
+        except OSError as exc:
+            print(f"[ERROR] Failed to write RSI outputs: {exc}", file=sys.stderr)
+            return 1
     return 0
 
 
@@ -625,6 +763,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=DEFAULT_LOCK_TIMEOUT,
         help=f"Seconds to wait for the telemetry file lock (default: {DEFAULT_LOCK_TIMEOUT}).",
     )
+    record_group.add_argument(
+        "--handoff-out",
+        type=Path,
+        default=None,
+        help="Optional path to write RSI handoff sidecar JSON (emit-ready AHC-1 draft).",
+    )
+    record_group.add_argument(
+        "--journal-out",
+        type=Path,
+        default=None,
+        help="Optional path to write memory journal drafts (JSONL).",
+    )
 
     return parser.parse_args(argv)
 
@@ -649,7 +799,16 @@ def main(argv: list[str] | None = None) -> int:
             ts=args.ts,
             explicit_path=args.path,
             lock_timeout=args.lock_timeout,
+            handoff_out=args.handoff_out,
+            journal_out=args.journal_out,
         )
+
+    if args.handoff_out is not None or args.journal_out is not None:
+        print(
+            "[ERROR] --handoff-out/--journal-out are only supported with --record.",
+            file=sys.stderr,
+        )
+        return 1
 
     return run_audit(strict=args.strict, history_path=args.path, as_json=args.as_json)
 

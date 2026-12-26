@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "skill": "cognitive-persona-arbiter",
+  "domain": "cognitive_arbitration",
+  "task_prefix": "TASK-ARB",
+  "record_prefix": "ARB",
+  "handoff_target": "lead",
+  "capabilities": {
+    "tasks_out": false,
+    "handoff_out": true,
+    "journal_out": true
+  }
+}
